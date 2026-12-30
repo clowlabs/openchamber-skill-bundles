@@ -187,7 +187,7 @@ function normalizeDir(dir, home) {
 export function projectSkillDir(projectDir, id) {
   if (typeof id !== "string" || !id || /[\\/]/.test(id) || id === "." || id === "..") throw new Error(`Bad skill id ${JSON.stringify(id)}`);
   const d = normalizeDir(projectDir);
-  return `${d === "/" ? "" : d}/.opencode/skills/${id}`;
+  return `${d.replace(/\/+$/, "")}/.opencode/skills/${id}`;
 }
 
 /** OpenChamber's synthetic per-chat directories are not real projects. */
@@ -688,7 +688,7 @@ export function normalizeProjectDir(dir, { home } = {}) {
 /** `<dir>/.opencode/opencode.json` for a normalized dir. */
 export function projectConfigPath(dir) {
   const d = normalizeDir(dir);
-  return `${d === "/" ? "" : d}/${PROJECT_CONFIG_REL}`;
+  return `${d.replace(/\/+$/, "")}/${PROJECT_CONFIG_REL}`;
 }
 
 const withProjects = (b, dirs) => {

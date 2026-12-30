@@ -26,6 +26,15 @@ test("homeFromDirs: chats dir, then a shared /home|/Users prefix, else undefined
   expect(homeFromDirs(["/data/me/.app/chats/1"], { chatsSuffix: "/.app/chats" })).toBe("/data/me");
 });
 
+test("homeFromDirs: Windows drive paths and chats dirs", () => {
+  expect(homeFromDirs(["C:/Users/alice/myproj"])).toBe("C:/Users/alice");
+  expect(homeFromDirs(["C:/Users/alice/a", "C:/Users/alice/b"])).toBe("C:/Users/alice");
+  expect(homeFromDirs(["C:\\Users\\alice\\proj"])).toBe("C:/Users/alice");
+  expect(homeFromDirs(["C:/Users/alice/.config/openchamber/chats/2026/s"])).toBe("C:/Users/alice");
+  expect(isChatsDir("C:\\Users\\alice\\.config\\openchamber\\chats\\2026\\s")).toBe(true);
+  expect(shortenDir("C:/Users/alice/a", "C:/Users/alice")).toBe("~/a");
+});
+
 test("isChatsDir / shortenDir / filterProjects", () => {
   expect(isChatsDir("/home/u/.config/openchamber/chats/2026/s1")).toBe(true);
   expect(isChatsDir("/home/u/Projects/chats")).toBe(false);

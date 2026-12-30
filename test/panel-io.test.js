@@ -571,6 +571,27 @@ test("discovery: BAD_PATH on a custom root or symlink entry is collected in unre
   );
 });
 
+test("discovery: NOT_GRANTED on a custom root is collected in unreachable without throwing", async () => {
+  put(core.OPENCODE_PATH, JSON.stringify({ $schema: "x", skills: ["/outside/skills"], permissions: [] }, null, 2) + "\n");
+  const h = fakeHost();
+  const origListDir = h.listDir;
+  h.listDir = async (p) => {
+    if (p === "/outside/skills") throw new HostRequestError("NOT_GRANTED", "The user has not allowed this capability for the extension.");
+    return origListDir(p);
+  };
+  io.setHost(h);
+  await io.load();
+  expect(io.S.loaded).toBe(true);
+  expect(io.S.allIds).toContain("alpha");
+  expect(io.S.unreachable).toContainEqual({ path: "/outside/skills", code: "NOT_GRANTED" });
+});
+
+test("discovery: a Windows drive-root config source is reported NO_HOME", async () => {
+  put(core.OPENCODE_PATH, JSON.stringify({ $schema: "x", skills: ["C:/outside/skills"], permissions: [] }, null, 2) + "\n");
+  await io.load();
+  expect(io.S.unreachable).toContainEqual({ path: "C:/outside/skills", code: "NO_HOME" });
+});
+
 test("saveDescription and applyChange write to a ~/.claude/skills file", async () => {
   put("~/.claude/skills/claude-only/SKILL.md", skillMd("Old claude desc"));
   await io.load();

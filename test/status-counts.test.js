@@ -1057,4 +1057,23 @@ describe("status/cache & createStatusLoader", () => {
     expect(stored.allIds).toContain("zeta");
     expect(stored.installed ?? stored.allIds.length).toBe(3 + core.BUILTIN_SKILLS.length);
   });
+
+  test("Windows drive-path project read refused with NOT_GRANTED retries the home-relative spelling", async () => {
+    const host = {
+      listProjects: async () => ({ state: "ready", projects: [{ id: "p", name: "p", directory: "C:/Users/alice/.config/openchamber/chats/2026/s" }] }),
+      readFile: async (p) => {
+        if (p.startsWith("C:/Users/alice/myproj")) throw new HostRequestError("NOT_GRANTED", "project files not allowed");
+        if (p === "~/myproj/.opencode/opencode.json") return { content: JSON.stringify({ permissions: [{ action: "skill", resource: "*", effect: "deny" }] }) };
+        if (p === "~/.config/opencode/opencode.json") return { content: "{}" };
+        throw new HostRequestError("NOT_FOUND", "missing");
+      },
+      stat: async () => ({ kind: "missing", size: 0, mtime: 0 }),
+      listDir: async () => ({ entries: [] }),
+      storage: { get: async () => undefined, set: async () => {} },
+    };
+    const loader = counts.createStatusLoader(host);
+    const res = await loader.load("C:/Users/alice/myproj");
+    expect(res.live).toBe(0);
+    expect(res.installed).toBe(core.BUILTIN_SKILLS.length);
+  });
 });

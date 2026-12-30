@@ -291,9 +291,11 @@ export function createStatusLoader(
       const projectOpencodeText =
         normDir === null
           ? undefined
-          : optimisticDir !== null
+          : optimisticDir === normDir
             ? optimisticProjText
-            : await readProjectConfigSafe(host, normDir, undefined);
+            : optimisticProjText !== undefined
+              ? optimisticProjText
+              : await readProjectConfigSafe(host, normDir, undefined);
 
       const roots = skillRoots(opencodeText);
       const rootsKey = JSON.stringify(roots);

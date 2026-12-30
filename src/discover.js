@@ -22,7 +22,8 @@ export const join = (a, b) => (!a ? b : b ? `${a.replace(/\/+$/, "")}/${b}` : a)
 export function normalizeRoot(entry) {
   if (typeof entry !== "string") return null;
   const raw = entry.trim();
-  if (!raw || /^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) return null;
+  if (!raw) return null;
+  if (!/^[a-z]:[\\/]/i.test(raw) && /^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) return null;
   const path = drivePath(raw);
   const drive = /^[A-Z]:\//.test(path) ? path.slice(0, 2) : "";
   const v = path.slice(drive.length);
@@ -83,9 +84,10 @@ export function classifySkillDir(root, rel, entries, { home } = {}) {
   const visible = entries.filter((e) => !skipName(e.name));
   if (visible.some((e) => e.kind === "file" && e.name === SKILL_FILE)) {
     // A SKILL.md at the source root makes the root itself one skill, named after its folder.
-    // For home ("~") that is home's own name, so it needs `home`; "/" has none and is skipped.
-    const base = rel || (root === "~" ? (home ?? "") : root);
-    const id = base.replace(/\/+$/, "").split("/").pop();
+    // For home ("~") that is home's own name, so it needs `home`; "/" and drive roots have none and are skipped.
+    const base = rel || (root === "~" ? drivePath(home ?? "") : root);
+    const trimmed = base.replace(/\/+$/, "");
+    const id = /^[A-Z]:$/i.test(trimmed) ? "" : trimmed.split("/").pop();
     return { skills: id && id !== "~" ? [{ id, root, path: join(here, SKILL_FILE), dir: here }] : [], subdirs: [] };
   }
   const skills = [];

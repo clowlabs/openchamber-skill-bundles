@@ -15,25 +15,35 @@ function chatsIndex(dir: string, suffix: string) {
   return i > 0 && (dir.length === i + suffix.length || dir[i + suffix.length] === '/') ? i : -1;
 }
 
+/** Windows drive paths come as either separator; normalize them for matching and labels. */
+const drivePosix = (dir: unknown) => {
+  const s = String(dir ?? '');
+  return /^[a-zA-Z]:[\\/]/.test(s) ? s[0].toUpperCase() + s.slice(1).replace(/\\/g, '/') : s;
+};
+
 /** True for OpenChamber's chat folders (not real projects). */
 export function isChatsDir(dir: string | null | undefined, suffix = CHATS_SUFFIX) {
-  const d = String(dir ?? '');
+  const d = drivePosix(dir);
   return d === suffix.slice(1) || d.startsWith(suffix.slice(1) + '/') || chatsIndex(d, suffix) >= 0 || chatsIndex(`/${d}`, suffix) >= 0;
 }
 
-const HOME_PREFIX = /^(\/home\/[^/]+|\/Users\/[^/]+)(?=\/|$)/;
+const HOME_PREFIX = /^(?:\/home\/[^/]+|\/Users\/[^/]+)(?=\/|$)/;
+const DRIVE_HOME_PREFIX = /^[A-Z]:\/(?:Users|home)\/[^/]+(?=\/|$)/i;
 
 /**
  * The SDK doesn't expose the home dir. Derive it from project dirs: (1) a chats dir is
- * `<home><suffix>[/…]`; (2) else one shared `/home/<u>` or `/Users/<u>` prefix. Else undefined.
+ * `<home><suffix>[/…]`; (2) else one shared `/home/<u>`, `/Users/<u>` or `C:/Users/<u>` prefix.
  */
 export function homeFromDirs(dirs: readonly string[], opts: { chatsSuffix?: string } = {}): string | undefined {
   const suffix = opts.chatsSuffix ?? CHATS_SUFFIX;
-  for (const d of dirs) {
+  const normalized = dirs.map(drivePosix);
+  for (const d of normalized) {
     const i = chatsIndex(d, suffix);
     if (i > 0) return d.slice(0, i);
   }
-  const homes = new Set(dirs.map((d) => HOME_PREFIX.exec(d)?.[1]).filter(Boolean));
+  const homes = new Set(
+    normalized.map((d) => HOME_PREFIX.exec(d)?.[0] ?? DRIVE_HOME_PREFIX.exec(d)?.[0]).filter(Boolean),
+  );
   return homes.size === 1 ? [...homes][0] : undefined;
 }
 
@@ -139,8 +149,10 @@ export function createProjectList(o: ProjectListOptions): ProjectList {
       return state === 'loading' ? 'Loading projects…' : filter ? 'No matching projects' : 'No projects in OpenChamber';
     },
     shortDir(dir) {
-      const home = o.home?.() ?? /^(\/home\/[^/]+|\/Users\/[^/]+|\/root)(?=\/|$)/.exec(dir)?.[1];
-      return shortenDir(dir, home);
+      const normalized = drivePosix(dir);
+      const knownHome = o.home?.();
+      const home = knownHome ? drivePosix(knownHome) : HOME_PREFIX.exec(normalized)?.[0] ?? DRIVE_HOME_PREFIX.exec(normalized)?.[0] ?? /^\/root(?=\/|$)/.exec(normalized)?.[0];
+      return shortenDir(normalized, home);
     },
   };
 }

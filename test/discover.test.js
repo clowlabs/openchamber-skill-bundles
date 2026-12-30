@@ -87,6 +87,13 @@ test("normalizeRoot: filesystem root, home, dot segments, bare ~ and relative", 
   assert.equal(classifySkillDir(normalizeRoot("~/single/."), "", [{ name: "SKILL.md", kind: "file" }]).skills[0].id, "single");
 });
 
+test("Windows drive roots are not named skills and doubled drive slashes normalize", () => {
+  assert.equal(normalizeRoot("C://work/skills"), "C:/work/skills");
+  assert.deepEqual(classifySkillDir("C:/", "", [{ name: "SKILL.md", kind: "file" }]).skills, []);
+  assert.deepEqual(classifySkillDir("D:/", "", [{ name: "SKILL.md", kind: "file" }]).skills, []);
+  assert.equal(classifySkillDir("~", "", [{ name: "SKILL.md", kind: "file" }], { home: "C:\\Users\\me" }).skills[0].id, "me");
+});
+
 test("classifySkillDir finds root-level *.md flat skills and recurses into visible subdirs", () => {
   const res = classifySkillDir("~/.agents/skills", "", [
     { name: "alpha.md", kind: "file" },

@@ -12,6 +12,8 @@ test("Windows projects retain the drive and exclude chat sandboxes and traversal
   assert.equal(core.normalizeScopeDir("D:relative"), null);
   assert.equal(core.normalizeScopeDir("D:\\work\\..\\other"), null);
   assert.equal(core.normalizeScopeDir(`${home}\\.config\\openchamber\\chats\\one`), null);
+  assert.equal(core.projectSkillDir("D:\\", "test"), "D:/.opencode/skills/test");
+  assert.equal(core.projectConfigPath("D:/"), "D:/.opencode/opencode.json");
   assert.throws(() => core.projectSkillDir("D:/work", "..\\other"), /Bad skill id/);
 });
 
