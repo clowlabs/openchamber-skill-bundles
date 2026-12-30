@@ -100,7 +100,6 @@ function makeEnv(opts, homeDefault) {
     home,
     bundlesPath: expand(core.BUNDLES_PATH),
     opencodePath: expand(core.OPENCODE_PATH),
-    skillsDir: expand(core.SKILLS_DIR),
     expand,
   };
 }
