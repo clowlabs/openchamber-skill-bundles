@@ -36,7 +36,7 @@ export const errorCode = (e: unknown): string =>
 export const isNotFound = (e: unknown) => errorCode(e) === 'NOT_FOUND';
 export function isUnreadable(e: unknown): boolean {
   const c = errorCode(e);
-  return c === 'DENIED' || c === 'BAD_PATH' || c === 'FILE_TOO_LARGE';
+  return c === 'DENIED' || c === 'BAD_PATH' || c === 'FILE_TOO_LARGE' || c === 'NOT_GRANTED';
 }
 
 /** "CODE: message" for host errors, else the message. */

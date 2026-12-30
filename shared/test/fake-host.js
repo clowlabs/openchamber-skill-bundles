@@ -31,7 +31,8 @@ export class FakeHostError extends Error {
  *   listProjects() result; default: one OpenChamber chats folder under home
  */
 export function createFakeHost(opts = {}) {
-  const home = opts.home ?? fs.mkdtempSync(path.join(os.tmpdir(), "oc-fake-host-"));
+  // Match the canonical project paths returned by the host on Windows.
+  const home = opts.home ?? fs.mkdtempSync(path.join(os.tmpdir(), "oc-fake-host-")).split(path.sep).join("/");
   const makeError = opts.makeError ?? ((code, message) => new FakeHostError(code, message));
   const real = (p) => (p.startsWith("~/") ? path.join(home, p.slice(2)) : p === "~" ? home : p);
 

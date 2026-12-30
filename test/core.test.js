@@ -4,6 +4,25 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as core from "../src/core.js";
 
+test("Windows projects retain the drive and exclude chat sandboxes and traversal", () => {
+  const home = "C:\\Users\\tester";
+  assert.equal(core.normalizeScopeDir("c:\\Users\\tester\\work", { home }), "~/work");
+  assert.equal(core.projectSkillDir("D:\\work\\app", "test"), "D:/work/app/.opencode/skills/test");
+  assert.equal(core.normalizeScopeDir("D:\\"), null);
+  assert.equal(core.normalizeScopeDir("D:relative"), null);
+  assert.equal(core.normalizeScopeDir("D:\\work\\..\\other"), null);
+  assert.equal(core.normalizeScopeDir(`${home}\\.config\\openchamber\\chats\\one`), null);
+  assert.throws(() => core.projectSkillDir("D:/work", "..\\other"), /Bad skill id/);
+});
+
+test("manifest requests the project files capability for drive-letter project paths", () => {
+  const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));
+  const caps = pkg.openchamber.contributes.capabilities;
+  assert.ok(caps.includes("sessions"));
+  assert.ok(caps.includes("files"), "Windows C:/... project paths are project-scoped and need files");
+  assert.ok(pkg.openchamber.contributes.filesystem.length > 0);
+});
+
 const fx = (n) => readFileSync(fileURLToPath(new URL(`./fixtures/core/${n}`, import.meta.url)), "utf8");
 const seedText = readFileSync(fileURLToPath(new URL("../data/default-bundles.json", import.meta.url)), "utf8");
 const OPENCODE = fx("opencode.json");

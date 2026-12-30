@@ -78,9 +78,11 @@ ln -s "$PWD/openchamber-skill-bundles/bin/skills" ~/.local/bin/skills
 
 ### Permissions it asks for
 
-- **Files:** your skills folder, `opencode.json` and its backups, `skill-bundles.json`, the lock
-  file, and `.opencode/skills/` folders inside projects. Those project folders can be under your
-  home folder or anywhere on disk, so you can send skills to any project.
+- **Files (project):** `.opencode/skills/` and `.opencode/opencode.json` inside the project you
+  have open, so you can send skills to a project and use per-project bundles. Windows drive paths
+  (`C:/…`) use this scope.
+- **Files (filesystem):** your skills folder, `opencode.json` and its backups, `skill-bundles.json`,
+  the lock file, and `.opencode/` folders under your home folder.
 - **sessions:** reads your OpenChamber project list for per-project bundles and sending skills to
   a project.
 

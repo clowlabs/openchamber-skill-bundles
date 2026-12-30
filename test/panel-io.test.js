@@ -2682,43 +2682,45 @@ test("14. createEditGuard defers sync arriving mid-press between pointerdown and
   }
 });
 
-test("regression: unreadable project opencode.json does not break load, checkDisk, readCounts, or unrelated saves", async () => {
-  const lockedProj = `${home}/work/locked-proj`;
-  const otherProj = `${home}/work/other-proj`;
-  fs.mkdirSync(real(lockedProj), { recursive: true });
-  fs.mkdirSync(real(otherProj), { recursive: true });
-  put(core.BUNDLES_PATH, core.serializeBundles(core.parseBundles(JSON.stringify({
-    version: 1,
-    bundles: [
-      { id: "b", name: "B", enabled: false, skills: ["alpha"], projects: [lockedProj] },
-      { id: "c", name: "C", enabled: false, skills: ["beta"] },
-    ],
-    overrides: {},
-  }))));
+for (const readErrorCode of ["DENIED", "NOT_GRANTED"]) {
+  test(`regression: ${readErrorCode} on project opencode.json does not break load, checkDisk, readCounts, or unrelated saves`, async () => {
+    const lockedProj = `${home}/work/locked-proj`;
+    const otherProj = `${home}/work/other-proj`;
+    fs.mkdirSync(real(lockedProj), { recursive: true });
+    fs.mkdirSync(real(otherProj), { recursive: true });
+    put(core.BUNDLES_PATH, core.serializeBundles(core.parseBundles(JSON.stringify({
+      version: 1,
+      bundles: [
+        { id: "b", name: "B", enabled: false, skills: ["alpha"], projects: [lockedProj] },
+        { id: "c", name: "C", enabled: false, skills: ["beta"] },
+      ],
+      overrides: {},
+    }))));
 
-  const h = fakeHost();
-  const origRead = h.readFile;
-  h.readFile = async (p) => {
-    if (p.includes("locked-proj") && p.endsWith(".opencode/opencode.json")) {
-      throw new HostRequestError("DENIED", "permission denied");
-    }
-    return origRead(p);
-  };
-  io.setHost(h);
-  await io.load();
-  expect(io.S.loaded).toBe(true);
-  expect(await io.checkDisk()).toBe(false);
+    const h = fakeHost();
+    const origRead = h.readFile;
+    h.readFile = async (p) => {
+      if (p.includes("locked-proj") && p.endsWith(".opencode/opencode.json")) {
+        throw new HostRequestError(readErrorCode, "permission denied");
+      }
+      return origRead(p);
+    };
+    io.setHost(h);
+    await io.load();
+    expect(io.S.loaded).toBe(true);
+    expect(await io.checkDisk()).toBe(false);
 
-  const res = await counts.readCounts(h, { projectDir: lockedProj, home });
-  expect(res.bundlesOn).toEqual(["b"]);
-  expect(res.live).toBe(1);
+    const res = await counts.readCounts(h, { projectDir: lockedProj, home });
+    expect(res.bundlesOn).toEqual(["b"]);
+    expect(res.live).toBe(1);
 
-  // Unrelated bundle toggle still succeeds
-  io.S.activeDir = otherProj;
-  io.toggleBundleInScope("c", true);
-  await settle();
-  expect(io.S.state.bundles.find((b) => b.id === "c").projects).toEqual(["~/work/other-proj"]);
-});
+    // Unrelated bundle toggle still succeeds
+    io.S.activeDir = otherProj;
+    io.toggleBundleInScope("c", true);
+    await settle();
+    expect(io.S.state.bundles.find((b) => b.id === "c").projects).toEqual(["~/work/other-proj"]);
+  });
+}
 
 test("regression: external project opencode.json deny * drops rail meter and readCounts live count to 0", async () => {
   const cleanupDom = installMenuDom();

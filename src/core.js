@@ -2,6 +2,7 @@ import { replaceTopLevelValue, spliceTopLevelArray } from "../shared/core/json-s
 import { createLockProtocol } from "../shared/core/lock.js";
 import { splitDoc, stripComment, yamlQuote, parseFrontmatter, requireSupported, readKey, setKey, removeKey } from "../shared/core/frontmatter.js";
 import { filterProjects, shortenDir } from "../shared/core/projects.js";
+import { drivePath } from "./drive.js";
 
 export { filterProjects, shortenDir };
 
@@ -134,9 +135,9 @@ export function markMovedToProject(state, id, projectDir) {
 
 // Pre-normalize `home` once per loop/call; null when absent or not an absolute directory.
 function normalizeHome(home) {
-  if (typeof home !== "string" || !home.startsWith("/")) return null;
+  if (typeof home !== "string" || !/^(?:\/|[a-z]:[\\/])/i.test(home)) return null;
   const h = normalizeDirWithHome(home, null);
-  return h === "/" ? null : h;
+  return h === "/" || /^[A-Z]:\/$/.test(h) ? null : h;
 }
 
 // Normalized, deduped, sorted dir list.
@@ -162,13 +163,16 @@ function parseDirList(v, where, home) {
 // Canonical spelling with a pre-normalized `home` (`null` = none): "." segments, repeated and
 // trailing slashes collapsed; ".." refused. Under `home`, spelled "~/…" (home itself "~").
 function normalizeDirWithHome(dir, h) {
+  dir = drivePath(dir);
+  const drive = /^[A-Z]:\//.test(dir) ? dir.slice(0, 2) : "";
+  if (drive) dir = dir.slice(2);
   if (typeof dir !== "string" || !(dir.startsWith("/") || dir === "~" || dir.startsWith("~/"))) {
     throw new Error(`Project directory must be absolute: ${JSON.stringify(dir)}`);
   }
   const tilde = dir === "~" || dir.startsWith("~/");
   const segs = (tilde ? dir.slice(1) : dir).split("/").filter((x) => x !== "" && x !== ".");
   if (segs.includes("..")) throw new Error(`Project directory must not contain "..": ${dir}`);
-  let d = tilde ? (segs.length ? `~/${segs.join("/")}` : "~") : `/${segs.join("/")}`;
+  let d = tilde ? (segs.length ? `~/${segs.join("/")}` : "~") : `${drive}/${segs.join("/")}`;
   if (!tilde && h !== null && (d === h || d.startsWith(h + "/"))) {
     d = d === h ? "~" : `~${d.slice(h.length)}`;
   }
@@ -181,14 +185,14 @@ function normalizeDir(dir, home) {
 
 /** `<projectDir>/.opencode/skills/<id>` */
 export function projectSkillDir(projectDir, id) {
-  if (typeof id !== "string" || !id || id.includes("/") || id === "." || id === "..") throw new Error(`Bad skill id ${JSON.stringify(id)}`);
+  if (typeof id !== "string" || !id || /[\\/]/.test(id) || id === "." || id === "..") throw new Error(`Bad skill id ${JSON.stringify(id)}`);
   const d = normalizeDir(projectDir);
   return `${d === "/" ? "" : d}/.opencode/skills/${id}`;
 }
 
 /** OpenChamber's synthetic per-chat directories are not real projects. */
 export function isChatsDir(dir) {
-  return /(^|\/)\.config\/openchamber\/chats(\/|$)/.test(String(dir ?? ""));
+  return /(^|\/)\.config\/openchamber\/chats(\/|$)/.test(drivePath(String(dir ?? "")));
 }
 
 /** True when text read as UTF-8 looks like it was not text (replacement chars or NULs). */
@@ -200,7 +204,7 @@ function normalizeScopeWithHome(dir, h) {
   if (!dir || isChatsDir(dir)) return null;
   try {
     const d = normalizeDirWithHome(dir, h);
-    return d === "~" || d === "/" ? null : d;
+    return d === "~" || d === "/" || /^[A-Z]:\/$/.test(d) || isChatsDir(d) ? null : d;
   } catch {
     return null;
   }

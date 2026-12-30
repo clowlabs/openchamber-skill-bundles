@@ -1,4 +1,12 @@
 import { test } from "node:test";
+
+test("Windows skill roots accept drive paths and de-duplicate home aliases", () => {
+  assert.equal(normalizeRoot("d:\\work\\skills"), "D:/work/skills");
+  assert.equal(normalizeRoot("D:\\work\\..\\other"), null);
+  assert.equal(normalizeRoot("D:relative"), null);
+  const cfg = JSON.stringify({ skills: ["C:/Users/me/.config/opencode/skills"] });
+  assert.deepEqual(skillRoots(cfg, { home: "C:\\Users\\me" }), GLOBAL_SKILL_ROOTS);
+});
 import assert from "node:assert/strict";
 import {
   GLOBAL_SKILL_ROOTS,

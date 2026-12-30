@@ -1,6 +1,6 @@
 {
   "name": "skill-bundles",
-  "version": "0.2.22",
+  "version": "0.2.23",
   "private": true,
   "type": "module",
   "description": "Turn OpenCode skills on and off in named bundles.",
@@ -32,7 +32,8 @@
       },
       "page": true,
       "capabilities": [
-        "sessions"
+        "sessions",
+        "files"
       ],
       "filesystem": [
         "~/.config/opencode/skill-bundles.json",

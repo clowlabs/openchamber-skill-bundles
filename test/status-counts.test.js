@@ -644,6 +644,39 @@ describe("readCounts", () => {
     expect(res.bundlesOn).toEqual(["p"]);
     expect(res.live).toBe(2);
   });
+
+  test("falls back cleanly when the project opencode.json read is refused with NOT_GRANTED", async () => {
+    const proj = `${home}/work/refused-proj`;
+    fs.mkdirSync(fx.real(proj), { recursive: true });
+    fx.put(
+      "~/.config/opencode/skill-bundles.json",
+      core.serializeBundles(
+        core.parseBundles(
+          JSON.stringify({
+            version: 1,
+            bundles: [{ id: "p", name: "P", enabled: false, skills: ["alpha", "beta"], projects: [proj] }],
+            overrides: {},
+          }),
+          { home },
+        ),
+        { home },
+      ),
+    );
+
+    const host = {
+      ...fx.host,
+      readFile: async (p) => {
+        if (p.includes("refused-proj") && p.endsWith(".opencode/opencode.json")) {
+          throw new HostRequestError("NOT_GRANTED", "The user has not allowed this capability for the extension.");
+        }
+        return fx.host.readFile(p);
+      },
+    };
+
+    const res = await counts.readCounts(host, { projectDir: proj, home });
+    expect(res.bundlesOn).toEqual(["p"]);
+    expect(res.live).toBe(2);
+  });
 });
 
 describe("status/cache & createStatusLoader", () => {

@@ -1,5 +1,6 @@
 // Skill discovery, the way OpenCode V2 finds skills (https://opencode.ai/docs/skills/#discovery).
 // Pure: adapters (CLI, panel) do the listing and feed each listed directory to classifySkillDir.
+import { drivePath } from "./drive.js";
 
 /** Global sources, lower to higher precedence (a later source wins an id). */
 export const GLOBAL_SKILL_ROOTS = ["~/.claude/skills", "~/.agents/skills", "~/.config/opencode/skills"];
@@ -14,19 +15,22 @@ export const join = (a, b) => (!a ? b : b ? `${a.replace(/\/+$/, "")}/${b}` : a)
 
 /**
  * A config `skills` entry as a root, or null when it is not a global local source. Like OpenCode,
- * only "/…" and "~/…" are absolute; URLs (HTTP catalogs) and anything else (relative, bare "~")
+ * accept drive-absolute, POSIX and "~/" paths; URLs (HTTP catalogs) and anything else (relative, bare "~")
  * resolve from the working directory and are left out. "." segments and repeated slashes are
  * collapsed; ".." is refused. Home itself is "~", the filesystem root "/".
  */
 export function normalizeRoot(entry) {
   if (typeof entry !== "string") return null;
-  const v = entry.trim();
-  if (!v || /^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return null;
+  const raw = entry.trim();
+  if (!raw || /^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) return null;
+  const path = drivePath(raw);
+  const drive = /^[A-Z]:\//.test(path) ? path.slice(0, 2) : "";
+  const v = path.slice(drive.length);
   const tilde = v.startsWith("~/");
   if (!tilde && !v.startsWith("/")) return null;
   const segs = (tilde ? v.slice(2) : v).split("/").filter((x) => x !== "" && x !== ".");
   if (segs.includes("..")) return null;
-  return tilde ? (segs.length ? `~/${segs.join("/")}` : "~") : `/${segs.join("/")}`;
+  return tilde ? (segs.length ? `~/${segs.join("/")}` : "~") : `${drive}/${segs.join("/")}`;
 }
 
 /** Local `skills` entries of an opencode.json text, normalized, in array order. Bad JSON → []. */
@@ -51,6 +55,7 @@ const COMPAT_ROOTS = GLOBAL_SKILL_ROOTS.slice(0, 2);
  * re-adds it at the higher position; since a later root wins, the lower copy is dropped here.
  */
 export function skillRoots(opencodeText, { home } = {}) {
+  home = drivePath(home);
   // Compare expanded spellings, so "~/x" and "/home/me/x" are one source (first spelling kept).
   const key = (r) => (home && (r === "~" || r.startsWith("~/")) ? `${home.replace(/\/+$/, "")}${r.slice(1)}` || "/" : r);
   const own = [];

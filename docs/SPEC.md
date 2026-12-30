@@ -5,6 +5,10 @@ single skill's settings (description, "Agents use it", SKILL.md) in the same pag
 
 ## Files on the user's machine
 
+Windows drive-absolute project and skill paths accept either separator and normalize to
+`C:/path`. Drive roots and synthetic chat folders are not project scopes. Drive-relative
+paths and parent traversal are rejected.
+
 | Path | Owner | Notes |
 |---|---|---|
 | `~/.config/opencode/skill-bundles.json` | us | bundle definitions + per-skill overrides (schema below) |
@@ -114,8 +118,9 @@ Back up opencode.json once per day to `opencode.json.skill-bundles-<YYYYMMDD>` b
 - SDK `@openchamber/sdk` 2.7.1, docs in `../docs/sdk/`. Built IIFE `panel/main.js` from
   `panel/main.ts` (`bunx openchamber-guest-bundle panel/main.ts panel/main.js`). Core is bundled in.
 - Manifest: id `skill-bundles`, name `Skill Bundles`, icon `stack`, `panel.entry panel/index.html`,
-  `page: true`, `filesystem`: the three paths above (`~/.config/opencode/skills/**`).
-  No `service`, no network, no extra capabilities.
+  `page: true`, `capabilities`: `sessions` and `files` (project-scope paths such as Windows
+  `C:/…/.opencode/…` need `files`), `filesystem`: the paths above (`~/.config/opencode/skills/**`,
+  project `.opencode/` globs). No `service`, no network, no other capabilities.
 - I/O via `host.readFile/writeFile/listDir`. Skill list = `listDir(SKILLS_DIR)` directories.
 - UI (matches approved mockup): left = search + legend + bundle groups with on/off switch and
   draggable pills (pointer events; Alt-drop = copy; drop zone highlight), pill colour by mode

@@ -14,7 +14,7 @@ export type DiscoveryResult = {
 
 function unreachableCode(e: unknown): string | null {
   const code = errorCode(e);
-  return code === 'BAD_PATH' || code === 'DENIED' ? code : null;
+  return code === 'BAD_PATH' || code === 'DENIED' || code === 'NOT_GRANTED' ? code : null;
 }
 
 /**
@@ -30,7 +30,7 @@ export async function discoverSkills(host: FileHost, opencodeText: string | null
   // so an absolute source might be "~/…" spelled out, and a SKILL.md directly in "~" has no known
   // name. Source order is then uncertain: report it instead of guessing.
   for (const r of roots) {
-    if (r === '~' || (r.startsWith('/') && r !== '/')) unreachable.push({ path: r, code: 'NO_HOME' });
+    if (r === '~' || /^(?:[A-Z]:)?\/./.test(r)) unreachable.push({ path: r, code: 'NO_HOME' });
   }
 
   // The guest API has no realpath, so symlink loops are bounded by depth and a per-source listing
